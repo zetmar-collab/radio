@@ -32,8 +32,11 @@ Folder `dist` można też opublikować na innym hostingu statycznym z HTTPS. Dom
 
 Po otwarciu adresu HTTPS:
 
+- Komputer / Chrome lub Edge: przycisk instalacji w aplikacji albo ikona instalacji w pasku adresu. W Edge dostępne także menu → Aplikacje → Zainstaluj tę witrynę jako aplikację.
 - Android / Chrome: przycisk „Zainstaluj aplikację” lub instalacja z menu przeglądarki.
 - iPhone / Safari: Udostępnij → Do ekranu początkowego.
+
+Fala ma osobny identyfikator PWA `/radio/`, dzięki czemu może być instalowana obok Podwave i Na bieżąco na tej samej domenie GitHub Pages. Wartość `id` w manifeście jest rozwiązywana względem domeny, dlatego nie należy zastępować jej przez `./`.
 
 ## Funkcje
 

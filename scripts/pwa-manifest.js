@@ -1,0 +1,6 @@
+export function createManifest(template, base) {
+  if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(base)) throw new Error('BASE_PATH must be an absolute directory path with a trailing slash.');
+  // The manifest ID resolves against the origin, not the manifest directory.
+  // An ID of "./" would collide with other apps on the same GitHub Pages host.
+  return { ...template, id: base, start_url: base, scope: base };
+}

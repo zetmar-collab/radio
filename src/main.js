@@ -88,8 +88,24 @@ $('#add-form').onsubmit=event=>{event.preventDefault();try {const station=normal
 $('#export').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Fala',version:1,stations:favorites},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=`fala-ulubione-${new Date().toISOString().slice(0,10)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Wyeksportowano ulubione do pliku JSON.');};
 $('#import').onclick=()=>$('#import-file').click();
 $('#import-file').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>5*1024*1024)throw new Error('Plik jest za duży. Maksymalny rozmiar to 5 MB.');const imported=parseImport(await file.text());const merged=mergeStations(favorites,imported);const count=merged.length-favorites.length;if(save(merged)){switchView('favorites');toast(`Import zakończony. Dodano ${count} stacji. Dotychczasowe ulubione zostały zachowane.`);}}catch(error){toast(error instanceof SyntaxError?'Nie można odczytać pliku. Wybierz plik JSON wyeksportowany z Fali.':error.message);}event.target.value='';};
-window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;});
-$('#install').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;}else $('#install-dialog').showModal();};
+const installHelp = document.createElement('p');
+installHelp.innerHTML='<b>Komputer — Chrome lub Edge:</b> wybierz ikonę instalacji po prawej stronie paska adresu. W Chrome możesz też otworzyć menu ⋮ → „Przesyłaj, zapisuj i udostępniaj” → „Zainstaluj stronę jako aplikację”. W Edge: menu ⋯ → „Aplikacje” → „Zainstaluj tę witrynę jako aplikację”. Jeśli opcja jeszcze się nie pojawiła, odczekaj chwilę i odśwież stronę.';
+$('#install-dialog').insertBefore(installHelp, $('#install-dialog').children[1]);
+const standalone = window.matchMedia('(display-mode: standalone)');
+function updateInstallState() {
+  const installed = standalone.matches || navigator.standalone === true;
+  $('#install').hidden = installed;
+  $('#install').setAttribute('aria-label',installPrompt ? 'Zainstaluj aplikację Fala' : 'Jak zainstalować aplikację Fala');
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;updateInstallState();});
+window.addEventListener('appinstalled',()=>{installPrompt=null;$('#install').hidden=true;if($('#install-dialog').open)$('#install-dialog').close();toast('Fala została zainstalowana. Znajdziesz ją w aplikacjach.');});
+standalone.addEventListener('change',updateInstallState);
+updateInstallState();
+$('#install').onclick=async()=>{
+  if(!installPrompt){$('#install-dialog').showModal();return;}
+  const prompt = installPrompt;installPrompt=null;$('#install').disabled=true;
+  try {await prompt.prompt();await prompt.userChoice;} catch {$('#install-dialog').showModal();} finally {$('#install').disabled=false;updateInstallState();}
+};
 function connection(){ $('#connection').innerHTML=navigator.onLine?'<i></i> Na żywo z całego świata':'<i class="offline"></i> Jesteś offline'; }
 window.addEventListener('offline',()=>{connection();toast('Jesteś offline. Ulubione są dostępne, ale radio wymaga internetu.');});window.addEventListener('online',connection);
 if('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(()=>{});
