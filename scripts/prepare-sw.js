@@ -1,12 +1,13 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { createManifest } from './pwa-manifest.js';
+import { createManifest, versionManifestLink } from './pwa-manifest.js';
 const assets = (await readdir('dist/assets')).map(file => `assets/${file}`);
 const source = await readFile('public/sw.js', 'utf8');
 const base = process.env.BASE_PATH || '/';
 const manifest = JSON.stringify(createManifest(JSON.parse(await readFile('public/manifest.webmanifest', 'utf8')), base));
 await writeFile('dist/manifest.webmanifest', manifest);
-const html = await readFile('dist/index.html', 'utf8');
+const { html, cachePath } = versionManifestLink(await readFile('dist/index.html', 'utf8'), manifest);
+await writeFile('dist/index.html', html);
 const hash = createHash('sha256').update(source + assets.join() + manifest + html + base).digest('hex').slice(0,12);
-await writeFile('dist/sw.js', source.replace('__BUILD_VERSION__', hash).replace('/* BUILD_ASSETS */', assets.map(asset=>JSON.stringify(asset)).join(', ')));
+await writeFile('dist/sw.js', source.replace('__BUILD_VERSION__', hash).replace('/* BUILD_ASSETS */', [...assets, cachePath].map(asset=>JSON.stringify(asset)).join(', ')));
 console.log(`PWA: przygotowano pamięć offline dla ${assets.length} zasobów.`);
