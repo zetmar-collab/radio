@@ -1,0 +1,10 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+const assets = (await readdir('dist/assets')).map(file => `assets/${file}`);
+const source = await readFile('public/sw.js', 'utf8');
+const base = process.env.BASE_PATH || '/';
+const manifest = await readFile('public/manifest.webmanifest', 'utf8');
+const html = await readFile('dist/index.html', 'utf8');
+const hash = createHash('sha256').update(source + assets.join() + manifest + html + base).digest('hex').slice(0,12);
+await writeFile('dist/sw.js', source.replace('__BUILD_VERSION__', hash).replace('/* BUILD_ASSETS */', assets.map(asset=>JSON.stringify(asset)).join(', ')));
+console.log(`PWA: przygotowano pamięć offline dla ${assets.length} zasobów.`);
